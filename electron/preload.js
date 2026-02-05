@@ -6,4 +6,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   saveNote: (content, name) => ipcRenderer.invoke("save-note", content, name),
   readNote: (path) => ipcRenderer.invoke("read-note", path),
   deleteNote: (fullName) => ipcRenderer.invoke("delete-note", fullName),
+
+  // 新增更新API
+  // checkUpdate: () => ipcRenderer.invoke("check-update-manually"), // 手动检查更新
+  // onUpdateProgress: (callback) =>
+  //   ipcRenderer.on("update-progress", (_, progress) => callback(progress)), // 监听下载进度
+  // removeUpdateProgressListener: () =>
+  //   ipcRenderer.removeAllListeners("update-progress"),
 });

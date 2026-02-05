@@ -1,7 +1,14 @@
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+const { app, BrowserWindow, ipcMain, dialog, Tray, Menu } = require("electron");
+const { autoUpdater } = require("electron-updater"); // 新增：更新器
+
 const fs = require("fs");
 const path = require("path");
 const { stat } = require("fs/promises");
+
+// 为 Tray 对象保存一个全局引用以避免被垃圾回收
+let tray;
+const trayIcon = path.resolve(__dirname, "../src/assets/tray.ico");
 
 // 解决路径中文/特殊字符问题
 app.commandLine.appendSwitch("disable-web-security");
@@ -14,7 +21,17 @@ if (!fs.existsSync(notesDir)) {
 }
 
 let mainWindow = null;
+app.isQuiting = false; // 新增：全局退出标记，默认false
 const isDev = process.env.NODE_ENV === "development";
+
+// ========== 新增：更新配置（核心） ==========
+if (!isDev) {
+  // 开启更新日志（调试用，生产可注释）
+  autoUpdater.logger = require("electron-log");
+  autoUpdater.logger.transports.file.level = "info";
+  autoUpdater.autoDownload = false; // 禁用自动下载，手动控制
+  autoUpdater.releaseType = "release"; // 仅检测正式Release
+}
 
 // 创建窗口
 function createWindow() {
@@ -39,9 +56,102 @@ function createWindow() {
   }
 
   // 窗口关闭时销毁
-  mainWindow.on("closed", () => {
-    mainWindow = null;
+  mainWindow.on("close", (e) => {
+    // mainWindow = null;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!app.isQuiting) {
+      e.preventDefault();
+      mainWindow.hide(); // 隐藏窗口
+      // 可选：提示用户已最小化到托盘(不管用有可能是Windows 系统禁用了托盘气泡通知)
+      // 打开 Windows 设置 → 系统 → 通知和操作；
+      // 确保「显示通知横幅」「允许应用显示通知」开启；
+
+      if (tray && !tray.isDestroyed()) {
+        tray.displayBalloon({
+          title: "笔记应用",
+          content: "应用已最小化到系统托盘",
+        });
+      }
+    } else {
+      mainWindow = null;
+    }
   });
+}
+
+// ========== 新增：更新检测核心函数 ==========
+async function checkForUpdates() {
+  if (isDev) {
+    console.log("开发环境，跳过更新检测");
+    return;
+  }
+
+  try {
+    // 1. 检查GitHub Releases更新
+    const updateInfo = await autoUpdater.checkForUpdates();
+    if (!updateInfo || !updateInfo.updateInfo.version) {
+      dialog.showMessageBox({
+        type: "info",
+        title: "更新检测",
+        message: "当前已是最新版本",
+      });
+      return;
+    }
+
+    // 2. 发现新版本，弹窗通知
+    const { response } = await dialog.showMessageBox({
+      type: "info",
+      title: "发现新版本",
+      message: `检测到新版本 ${updateInfo.updateInfo.version}，是否立即更新？`,
+      detail: updateInfo.updateInfo.releaseNotes || "优化体验，修复已知问题",
+      buttons: ["稍后更新", "立即更新"],
+      defaultId: 1,
+    });
+
+    if (response === 1) {
+      // 3. 显示下载弹窗（无按钮，防止关闭）
+      const downloadDialog = dialog.showMessageBox({
+        type: "info",
+        title: "更新中",
+        message: "正在下载新版本，请稍候...",
+        buttons: [],
+      });
+
+      // 4. 监听下载进度（可选：可传给前端显示）
+      autoUpdater.on("download-progress", (progressObj) => {
+        const progress = Math.round(progressObj.percent);
+        console.log(`下载进度：${progress}%`);
+        if (mainWindow) {
+          mainWindow.webContents.send("update-progress", progress);
+        }
+      });
+
+      // 5. 下载完成提示重启
+      autoUpdater.once("update-downloaded", async () => {
+        downloadDialog.close();
+        const { response } = await dialog.showMessageBox({
+          type: "info",
+          title: "更新完成",
+          message: "新版本已下载完成，是否立即重启应用？",
+          buttons: ["稍后重启", "立即重启"],
+          defaultId: 1,
+        });
+
+        if (response === 1) {
+          autoUpdater.quitAndInstall(false, true); // 重启并安装
+        }
+      });
+
+      // 开始下载更新包
+      autoUpdater.downloadUpdate();
+    }
+  } catch (err) {
+    dialog.showMessageBox({
+      type: "error",
+      title: "更新失败",
+      message: `检测更新失败：${err.message}`,
+    });
+    console.error("更新错误：", err);
+  }
 }
 
 // ========== IPC 通信实现 ==========
@@ -147,10 +257,43 @@ ipcMain.handle("delete-note", async (_, fullName) => {
   }
 });
 
+// ========== 新增：手动触发更新检测（供前端调用） ==========
+// ipcMain.handle("check-update-manually", () => {
+//   checkForUpdates();
+// });
+
 // ========== 应用生命周期 ==========
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+  // 窗口创建后延迟2秒检测更新（避免阻塞启动）
+  setTimeout(checkForUpdates, 2000);
+
+  tray = new Tray(trayIcon);
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: "退出", // 替换原生role: "quit"，自定义点击逻辑
+      click: () => {
+        app.isQuiting = true; // 标记为主动退出，阻断close事件的隐藏逻辑
+        // 可选：先销毁托盘，避免残留
+        if (tray) tray.destroy();
+        app.quit(); // 真正退出应用
+      },
+    },
+  ]);
+
+  // const contextMenu = Menu.buildFromTemplate([{ role: "quit" }]);
+  tray.setToolTip("Electron 笔记应用");
+  tray.setContextMenu(contextMenu);
+  tray.on("click", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+});
 
 app.on("window-all-closed", () => {
+  app.isQuiting = true;
   if (process.platform !== "darwin") app.quit();
 });
 

@@ -74,7 +74,7 @@ const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
           color: "#333",
         }}
       >
-        我的笔记
+        我的笔记123
       </h2>
       <div style={{ flex: 1, overflowY: "auto", marginBottom: "16px" }}>
         {notes.length === 0 ? (

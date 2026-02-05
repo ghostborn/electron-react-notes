@@ -1,0 +1,39 @@
+{
+  "appId": "com.ghost.notes", // 自定义（如：你的GitHub名+应用名）
+  "productName": "Electron笔记应用", // 应用显示名称
+  "directories": {
+    "output": "release" // 打包输出目录
+  },
+  "files": [
+    // 打包包含的文件（适配你的项目结构）
+    "electron/**/*",
+    "dist/**/*",
+    "node_modules/**/*"
+  ],
+  "win": {
+    // Windows打包配置
+    "target": [
+      {
+        "target": "nsis", // 安装包
+        "arch": ["x64"]
+      },
+      "portable" // 免安装包（可选）
+    ]
+  },
+  "nsis": {
+    // 安装包配置（可选）
+    "oneClick": false, // 取消一键安装
+    "allowToChangeInstallationDirectory": true, // 允许自定义安装路径
+  },
+  // 关键：对接GitHub Releases
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "ghost", // 如：xiaoming123
+      "repo": "electron-react-notes", // 你的仓库名（必须和GitHub仓库名一致）
+      "private": false, // 仓库公开则填false，私有需配置token
+      "releaseType": "release", // 仅检测正式发布的Release（忽略草稿）
+      "draft": false // ✅ 这里配置是否为草稿（false=直接发布正式版本）
+    }
+  ]
+}

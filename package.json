@@ -1,7 +1,7 @@
 {
   "name": "electron-react-notes",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.4",
   "main": "electron/main.js",
   "type": "commonjs",
   "scripts": {
@@ -9,11 +9,15 @@
     "build": "vite build",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
+    "build:electron": "npm run build && electron-builder",
+    "publish:github": "npm run build:electron -- --publish=always",
     "preview": "vite preview"
   },
   "dependencies": {
     "@wangeditor/editor": "^5.1.23",
     "@wangeditor/editor-for-react": "^1.0.6",
+    "electron-log": "^5.4.3",
+    "electron-updater": "^6.7.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
