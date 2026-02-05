@@ -7,10 +7,9 @@ function App() {
   const [status, setStatus] = useState("");
   const editorRef = useRef(null);
 
-  // ========== 新增：通用的空内容过滤函数 ==========
+  // ========== 通用的空内容过滤函数 ==========
   const isEmptyContent = (html) => {
     if (!html) return true;
-
     // 步骤1：去除所有 HTML 标签，只保留文本
     const text = html
       // 移除所有 HTML 标签
@@ -24,9 +23,10 @@ function App() {
     return text.length === 0;
   };
 
-  // 新增：刷新列表的触发器（通过状态变化触发重新加载）
+  // 刷新列表的触发器（通过状态变化触发重新加载）
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  // ========== 新增：通用的刷新笔记列表方法 ==========
+
+  // ========== 通用的刷新笔记列表方法 ==========
   const refreshNotesList = useCallback(async () => {
     try {
       setStatus("刷新列表中...");
@@ -60,37 +60,22 @@ function App() {
     }
   }, []);
 
-  // ========== 新增：切换到新建笔记模式 ==========
-  const switchToNewNote = useCallback(() => {
-    editorRef.current?.clearContent(); // 清空输入框
-    setCurrentNote(null); // 重置为新建模式
-    setStatus("已切换到新建笔记模式，可输入新内容");
-    // 聚焦编辑器，方便直接输入
-    if (editorRef.current && editorRef.current.focus) {
-      editorRef.current.focus();
-    }
-  }, []);
-
-  // 删除笔记后清空
   const handleNoteDelete = useCallback(async () => {
     editorRef.current?.clearContent();
     setCurrentNote(null);
     setStatus("笔记已删除");
-    // 新增：删除后自动刷新列表
     await refreshNotesList();
   }, [refreshNotesList]);
 
-  // 保存笔记
   const handleSaveNote = useCallback(async () => {
     try {
       const rawContent = editorRef.current?.getContent() || "";
       console.log(rawContent, "rawContent");
-      // 2. 过滤空标签，判断是否真的有内容
+      // 过滤空标签，判断是否真的有内容
       if (isEmptyContent(rawContent)) {
-        setStatus("错误：笔记内容不能为空！");
+        setStatus("错误:笔记内容不能为空！");
         return;
       }
-
       setStatus("保存中...");
       // 关键：编辑模式传 noteName，新建模式不传（让主进程生成新文件）
       const noteName = currentNote?.name || "";
@@ -99,7 +84,6 @@ function App() {
         currentNote?.name,
       );
       setStatus(result.msg);
-
       // 保存成功后：刷新列表 + 更新当前笔记状态
       if (result.success) {
         // 1. 自动刷新笔记列表
@@ -120,6 +104,17 @@ function App() {
     }
   }, [currentNote, refreshNotesList]);
 
+  // 切换到新建笔记模式
+  const switchToNewNote = useCallback(() => {
+    editorRef.current?.clearContent(); // 清空输入框
+    setCurrentNote(null); // 重置为新建模式
+    setStatus("已切换到新建笔记模式，可输入新内容");
+    // 聚焦编辑器，方便直接输入
+    if (editorRef.current && editorRef.current.focus) {
+      editorRef.current.focus();
+    }
+  }, []);
+
   return (
     <div
       style={{
@@ -136,7 +131,6 @@ function App() {
         onNoteDelete={handleNoteDelete}
         refreshTrigger={refreshTrigger}
       />
-
       <div
         style={{
           flex: 1,
@@ -170,7 +164,6 @@ function App() {
           >
             {currentNote ? "保存修改" : "保存新笔记"}
           </button>
-          {/* ========== 核心新增：新建笔记按钮 ========== */}
           <button
             style={{
               padding: "8px 20px",
@@ -207,7 +200,6 @@ function App() {
           {currentNote ? `编辑笔记「${currentNote.name}」` : "新建笔记"}
         </div>
         <RichEditor ref={editorRef} />
-
         <div
           style={{
             marginTop: "12px",

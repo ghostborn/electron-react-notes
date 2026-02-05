@@ -26,7 +26,7 @@ function createWindow() {
       contextIsolation: true,
       sandbox: false,
       preload: path.join(__dirname, "preload.js"),
-      webSecurity: false,
+      webSecurity: true,
     },
   });
 
@@ -48,13 +48,12 @@ function createWindow() {
 // 1. 获取笔记列表
 ipcMain.handle("get-notes-list", async () => {
   try {
-    if (!fs.existsSync(notesDir))
+    if (!fs.existsSync(notesDir)) {
       return { success: false, msg: "笔记目录不存在" };
-
+    }
     const files = fs.readdirSync(notesDir).filter((file) => {
       return path.extname(file).toLowerCase() === ".txt";
     });
-
     const notesList = await Promise.all(
       files.map(async (file) => {
         const filePath = path.join(notesDir, file);
@@ -84,16 +83,17 @@ ipcMain.handle("save-note", async (_, content, noteName) => {
         defaultPath: path.join(notesDir, "未命名笔记.txt"),
         filters: [{ name: "文本文件", extensions: ["txt"] }],
       });
-      if (canceled || !newPath) return { success: false, msg: "取消保存" };
+      if (canceled || !newPath) {
+        return { success: false, msg: "取消保存" };
+      }
       filePath = newPath;
     } else {
       filePath = path.join(notesDir, `${noteName}.txt`);
     }
-
     fs.writeFileSync(filePath, content, "utf8");
-    return { success: true, msg: `保存成功：${path.basename(filePath)}` };
+    return { success: true, msg: `保存成功:${path.basename(filePath)}` };
   } catch (err) {
-    return { success: false, msg: `保存失败：${err.message}` };
+    return { success: false, msg: `保存失败:${err.message}` };
   }
 });
 
@@ -106,13 +106,14 @@ ipcMain.handle("read-note", async (_, notePath) => {
         defaultPath: notesDir,
         filters: [{ name: "文本文件", extensions: ["txt"] }],
       });
-      if (canceled || filePaths.length === 0)
+      if (canceled || filePaths.length === 0) {
         return { success: false, msg: "取消选择" };
+      }
       filePath = filePaths[0];
     }
-
-    if (!fs.existsSync(filePath))
+    if (!fs.existsSync(filePath)) {
       return { success: false, msg: "笔记文件不存在" };
+    }
     const content = fs.readFileSync(filePath, "utf8");
     return { success: true, content, msg: "读取成功" };
   } catch (err) {
@@ -124,9 +125,9 @@ ipcMain.handle("read-note", async (_, notePath) => {
 ipcMain.handle("delete-note", async (_, fullName) => {
   try {
     const filePath = path.join(notesDir, fullName);
-    if (!fs.existsSync(filePath))
+    if (!fs.existsSync(filePath)) {
       return { success: false, msg: "笔记文件不存在" };
-
+    }
     const { response } = await dialog.showMessageBox({
       type: "warning",
       title: "确认删除",
@@ -135,7 +136,6 @@ ipcMain.handle("delete-note", async (_, fullName) => {
       defaultId: 0,
       cancelId: 0,
     });
-
     if (response === 1) {
       fs.unlinkSync(filePath);
       return { success: true, msg: "删除成功" };

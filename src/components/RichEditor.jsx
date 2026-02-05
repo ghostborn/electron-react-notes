@@ -1,13 +1,6 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  forwardRef,
-  useImperativeHandle,
-} from "react";
-// 仅导入核心组件，避开导出冲突
+import { useState, useRef, forwardRef, useImperativeHandle } from "react";
+
 import { Editor, Toolbar } from "@wangeditor/editor-for-react";
-// 必须引入样式
 import "@wangeditor/editor/dist/css/style.css";
 
 const RichEditor = forwardRef(({ defaultValue = "" }, ref) => {
@@ -16,8 +9,6 @@ const RichEditor = forwardRef(({ defaultValue = "" }, ref) => {
   // 编辑器内容
   const [editorContent, setEditorContent] = useState(defaultValue);
 
-  // ========== 核心修复：使用全兼容的菜单 key ==========
-  // 仅保留所有版本都支持的基础按钮，移除易冲突的 header/headers
   const toolbarConfig = {
     // 全兼容的基础菜单 key（无任何冲突）
     toolbarKeys: [
@@ -109,7 +100,6 @@ const RichEditor = forwardRef(({ defaultValue = "" }, ref) => {
     [],
   );
 
-  // ========== 渲染编辑器（样式加固） ==========
   return (
     <div
       style={{

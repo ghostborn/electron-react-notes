@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 
-// 新增：接收 refreshTrigger props，触发列表刷新
 const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
   const [notes, setNotes] = useState([]);
   const [status, setStatus] = useState("");
@@ -24,12 +23,6 @@ const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
       setNotes([]);
     }
   }, []);
-
-  // 1. 组件挂载时加载列表
-  // 2. refreshTrigger 变化时（保存/删除笔记）重新加载列表
-  useEffect(() => {
-    loadNotes();
-  }, [loadNotes, refreshTrigger]);
 
   // 刷新列表
   const refreshList = useCallback(async () => {
@@ -55,6 +48,12 @@ const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
     [loadNotes, onNoteDelete],
   );
 
+  // 1. 组件挂载时加载列表
+  // 2. refreshTrigger 变化时（保存/删除笔记）重新加载列表
+  useEffect(() => {
+    loadNotes();
+  }, [loadNotes, refreshTrigger]);
+
   return (
     <div
       style={{
@@ -64,7 +63,6 @@ const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
         padding: "16px",
         display: "flex",
         flexDirection: "column",
-        // height: "100vh",
       }}
     >
       <h2
@@ -78,15 +76,10 @@ const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
       >
         我的笔记
       </h2>
-
       <div style={{ flex: 1, overflowY: "auto", marginBottom: "16px" }}>
         {notes.length === 0 ? (
           <div
-            style={{
-              textAlign: "center",
-              color: "#999",
-              padding: "20px 0",
-            }}
+            style={{ textAlign: "center", color: "#999", padding: "20px 0" }}
           >
             {status || "暂无笔记"}
           </div>
@@ -175,7 +168,6 @@ const NoteList = ({ onNoteClick, onNoteDelete, refreshTrigger }) => {
       >
         刷新列表
       </button>
-
       {status && (
         <div
           style={{
