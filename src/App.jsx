@@ -1,10 +1,11 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import NoteList from "./components/NoteList";
 import RichEditor from "./components/RichEditor";
 
 function App() {
   const [currentNote, setCurrentNote] = useState(null);
   const [status, setStatus] = useState("");
+  const [updateProgress, setUpdateProgress] = useState(0);
   const editorRef = useRef(null);
 
   // ========== 通用的空内容过滤函数 ==========
@@ -115,6 +116,28 @@ function App() {
     }
   }, []);
 
+  // 监听更新进度
+  useEffect(() => {
+    window.electronAPI.onUpdateProgress((progress) => {
+      setUpdateProgress(progress);
+    });
+    return () => {
+      window.electronAPI.onUpdateProgress(null); // 清理监听
+    };
+  }, []);
+
+  // 手动触发更新检测
+  const handleCheckUpdate = useCallback(async () => {
+    try {
+      const result = await window.electronAPI.checkUpdateManually();
+      console.log(result, "result");
+      setUpdateProgress(0);
+      alert(result?.msg);
+    } catch (err) {
+      console.error(err, "err");
+    }
+  }, []);
+
   return (
     <div
       style={{
@@ -126,6 +149,22 @@ function App() {
         fontFamily: "Arial, sans-serif",
       }}
     >
+      <header style={{ padding: "20px" }}>
+        <h3>React笔记应用</h3>
+        <button onClick={handleCheckUpdate} style={{ padding: "8px 16px" }}>
+          检查更新25
+        </button>
+        {updateProgress > 0 && updateProgress < 100 && (
+          <div style={{ color: "#1890ff", fontSize: "14px" }}>
+            后台更新中：{updateProgress}%，请勿关闭应用
+          </div>
+        )}
+        {updateProgress === 100 && (
+          <div style={{ color: "#52c41a", fontSize: "14px" }}>
+            下载完成，即将自动重启...
+          </div>
+        )}
+      </header>
       <NoteList
         onNoteClick={handleNoteClick}
         onNoteDelete={handleNoteDelete}

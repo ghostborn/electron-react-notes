@@ -23,17 +23,20 @@
   "nsis": {
     // 安装包配置（可选）
     "oneClick": false, // 取消一键安装
-    "allowToChangeInstallationDirectory": true, // 允许自定义安装路径
+    "allowToChangeInstallationDirectory": true // 允许自定义安装路径
   },
   // 关键：对接GitHub Releases
   "publish": [
     {
       "provider": "github",
-      "owner": "ghost", // 如：xiaoming123
+      "owner": "ghostborn", // 如：xiaoming123
       "repo": "electron-react-notes", // 你的仓库名（必须和GitHub仓库名一致）
       "private": false, // 仓库公开则填false，私有需配置token
       "releaseType": "release", // 仅检测正式发布的Release（忽略草稿）
-      "draft": false // ✅ 这里配置是否为草稿（false=直接发布正式版本）
+      "draft": false, // ✅ 这里配置是否为草稿（false=直接发布正式版本）
+      "prerelease": false,
+      "disableWebInstaller": true,
+      "useDifferentialDownload": false // 核心：彻底禁用差分更新，走全量下载更稳定
     }
   ]
 }
